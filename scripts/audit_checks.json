@@ -1,0 +1,19 @@
+{
+  "independent": true,
+  "imports_explore": false,
+  "maxflow_vs_hall": 10274,
+  "random_ties": {
+    "seed": 189270,
+    "instances": 2552,
+    "moves": 16774
+  },
+  "sprinkling": {
+    "base_graphs_with_selected_witness": 72,
+    "added_edge_multisets": 56
+  },
+  "constants_and_parameterization": {
+    "boundary_parameter_checks": 1996,
+    "delta_translation_checks": 150,
+    "dietzfelbinger_weidling_parameter_checks": 3
+  }
+}

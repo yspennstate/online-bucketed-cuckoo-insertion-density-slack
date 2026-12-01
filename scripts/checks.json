@@ -1,0 +1,531 @@
+{
+  "exact": [
+    {
+      "n": 1,
+      "b": 2,
+      "max_m": 3,
+      "sequences": 4,
+      "feasible": 3,
+      "strict_density_sequences": 2,
+      "label_runs": 4,
+      "max_total_moves": 1,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "0"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "b": 1,
+      "max_m": 3,
+      "sequences": 40,
+      "feasible": 11,
+      "strict_density_sequences": 0,
+      "label_runs": 0,
+      "max_total_moves": 0,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "7/8"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "0"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "b": 2,
+      "max_m": 5,
+      "sequences": 364,
+      "feasible": 101,
+      "strict_density_sequences": 24,
+      "label_runs": 48,
+      "max_total_moves": 4,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "31/32"
+        },
+        {
+          "m": 4,
+          "feasible_probability": "115/128"
+        },
+        {
+          "m": 5,
+          "feasible_probability": "0"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "b": 1,
+      "max_m": 4,
+      "sequences": 1555,
+      "feasible": 169,
+      "strict_density_sequences": 0,
+      "label_runs": 0,
+      "max_total_moves": 0,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "26/27"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "58/81"
+        },
+        {
+          "m": 4,
+          "feasible_probability": "0"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "b": 2,
+      "max_m": 6,
+      "sequences": 55987,
+      "feasible": 37549,
+      "strict_density_sequences": 3526,
+      "label_runs": 7052,
+      "max_total_moves": 8,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "242/243"
+        },
+        {
+          "m": 4,
+          "feasible_probability": "718/729"
+        },
+        {
+          "m": 5,
+          "feasible_probability": "18190/19683"
+        },
+        {
+          "m": 6,
+          "feasible_probability": "138830/177147"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "b": 3,
+      "max_m": 5,
+      "sequences": 9331,
+      "feasible": 9250,
+      "strict_density_sequences": 8437,
+      "label_runs": 16874,
+      "max_total_moves": 7,
+      "exact_probabilities": [
+        {
+          "m": 0,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 1,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 2,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 3,
+          "feasible_probability": "1"
+        },
+        {
+          "m": 4,
+          "feasible_probability": "2186/2187"
+        },
+        {
+          "m": 5,
+          "feasible_probability": "19642/19683"
+        }
+      ]
+    }
+  ],
+  "probability_bounds": {
+    "exact_small_set_inequalities": 1260,
+    "max_actual_over_displayed_bound": 0.0506583787668503,
+    "constants_verified_b_range": [
+      2,
+      500
+    ],
+    "constants": [
+      {
+        "b": 2,
+        "A_b_fourth_power": 331776,
+        "A_times_alpha_power": 0.24
+      },
+      {
+        "b": 3,
+        "A_b_fourth_power": 21233664,
+        "A_times_alpha_power": 0.0006788225099390857
+      },
+      {
+        "b": 4,
+        "A_b_fourth_power": 1358954496,
+        "A_times_alpha_power": 1.92e-06
+      },
+      {
+        "b": 5,
+        "A_b_fourth_power": 86973087744,
+        "A_times_alpha_power": 5.430580079512685e-09
+      },
+      {
+        "b": 6,
+        "A_b_fourth_power": 5566277615616,
+        "A_times_alpha_power": 1.536e-11
+      },
+      {
+        "b": 7,
+        "A_b_fourth_power": 356241767399424,
+        "A_times_alpha_power": 4.344464063610148e-14
+      },
+      {
+        "b": 8,
+        "A_b_fourth_power": 22799473113563136,
+        "A_times_alpha_power": 1.2288e-16
+      }
+    ],
+    "exact_chernoff_checks": 495,
+    "geometric_tail_sum_checks": 21
+  },
+  "cutoff": [
+    {
+      "K": 1,
+      "completed": 2,
+      "moves_at_abort": 3
+    },
+    {
+      "K": 2,
+      "completed": 2,
+      "moves_at_abort": 6
+    },
+    {
+      "K": 3,
+      "completed": 2,
+      "moves_at_abort": 9
+    },
+    {
+      "K": 4,
+      "completed": 2,
+      "moves_at_abort": 12
+    },
+    {
+      "K": 5,
+      "completed": 2,
+      "moves_at_abort": 15
+    }
+  ],
+  "b1_susceptibility": [
+    {
+      "n": 2,
+      "m": 0,
+      "expected_component": "1",
+      "bound": "1"
+    },
+    {
+      "n": 3,
+      "m": 1,
+      "expected_component": "13/9",
+      "bound": "3"
+    },
+    {
+      "n": 4,
+      "m": 1,
+      "expected_component": "11/8",
+      "bound": "2"
+    },
+    {
+      "n": 5,
+      "m": 2,
+      "expected_component": "221/125",
+      "bound": "5"
+    },
+    {
+      "n": 6,
+      "m": 2,
+      "expected_component": "539/324",
+      "bound": "3"
+    }
+  ],
+  "b1_bfs": {
+    "sequences": 1598,
+    "includes_loops_and_full_tables": true
+  },
+  "adversarial_chains": [
+    {
+      "b": 1,
+      "t": 1,
+      "minimum_relocations": 1,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 1,
+      "t": 2,
+      "minimum_relocations": 2,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 1,
+      "t": 5,
+      "minimum_relocations": 5,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 1,
+      "t": 20,
+      "minimum_relocations": 20,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 2,
+      "t": 1,
+      "minimum_relocations": 1,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 2,
+      "t": 2,
+      "minimum_relocations": 2,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 2,
+      "t": 5,
+      "minimum_relocations": 5,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 2,
+      "t": 20,
+      "minimum_relocations": 20,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 3,
+      "t": 1,
+      "minimum_relocations": 1,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 3,
+      "t": 2,
+      "minimum_relocations": 2,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 3,
+      "t": 5,
+      "minimum_relocations": 5,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 3,
+      "t": 20,
+      "minimum_relocations": 20,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 4,
+      "t": 1,
+      "minimum_relocations": 1,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 4,
+      "t": 2,
+      "minimum_relocations": 2,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 4,
+      "t": 5,
+      "minimum_relocations": 5,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 4,
+      "t": 20,
+      "minimum_relocations": 20,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 5,
+      "t": 1,
+      "minimum_relocations": 1,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 5,
+      "t": 2,
+      "minimum_relocations": 2,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 5,
+      "t": 5,
+      "minimum_relocations": 5,
+      "padded_load": "1/10"
+    },
+    {
+      "b": 5,
+      "t": 20,
+      "minimum_relocations": 20,
+      "padded_load": "1/10"
+    }
+  ],
+  "random": {
+    "seed": 27020261201,
+    "runs": [
+      {
+        "n": 200,
+        "b": 2,
+        "load": 0.85,
+        "keys": 340,
+        "moves": 444,
+        "moves_per_key": 1.3058823529411765,
+        "max_single_insertion": 10,
+        "max_label": 4
+      },
+      {
+        "n": 1000,
+        "b": 2,
+        "load": 0.85,
+        "keys": 1700,
+        "moves": 2349,
+        "moves_per_key": 1.381764705882353,
+        "max_single_insertion": 28,
+        "max_label": 4
+      },
+      {
+        "n": 5000,
+        "b": 2,
+        "load": 0.85,
+        "keys": 8500,
+        "moves": 12188,
+        "moves_per_key": 1.4338823529411764,
+        "max_single_insertion": 45,
+        "max_label": 5
+      },
+      {
+        "n": 200,
+        "b": 3,
+        "load": 0.93,
+        "keys": 558,
+        "moves": 856,
+        "moves_per_key": 1.5340501792114696,
+        "max_single_insertion": 28,
+        "max_label": 4
+      },
+      {
+        "n": 1000,
+        "b": 3,
+        "load": 0.93,
+        "keys": 2790,
+        "moves": 4190,
+        "moves_per_key": 1.5017921146953406,
+        "max_single_insertion": 41,
+        "max_label": 4
+      },
+      {
+        "n": 5000,
+        "b": 3,
+        "load": 0.93,
+        "keys": 13950,
+        "moves": 21202,
+        "moves_per_key": 1.5198566308243728,
+        "max_single_insertion": 80,
+        "max_label": 4
+      },
+      {
+        "n": 200,
+        "b": 4,
+        "load": 0.95,
+        "keys": 760,
+        "moves": 1070,
+        "moves_per_key": 1.4078947368421053,
+        "max_single_insertion": 14,
+        "max_label": 3
+      },
+      {
+        "n": 1000,
+        "b": 4,
+        "load": 0.95,
+        "keys": 3800,
+        "moves": 5374,
+        "moves_per_key": 1.4142105263157896,
+        "max_single_insertion": 37,
+        "max_label": 3
+      },
+      {
+        "n": 5000,
+        "b": 4,
+        "load": 0.95,
+        "keys": 19000,
+        "moves": 27301,
+        "moves_per_key": 1.4368947368421052,
+        "max_single_insertion": 48,
+        "max_label": 3
+      }
+    ]
+  }
+}

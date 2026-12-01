@@ -1,0 +1,497 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,graphicx,microtype,caption,placeins,xurl}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=7pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\textfloatsep}{16pt plus 3pt minus 2pt}
+\setlength{\floatsep}{14pt plus 3pt minus 2pt}
+
+\hypersetup{
+  pdftitle={Online bucketed cuckoo insertion below the placement threshold},
+  pdfauthor={Yitzchak Shmalo},
+  pdfsubject={Density-slack amortized insertion for bucketed cuckoo hashing with slot labels}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\eps}{\varepsilon}
+
+\title{Online bucketed cuckoo insertion below the placement threshold}
+\author{Yitzchak Shmalo}
+\address{Einstein Institute of Mathematics, The Hebrew University of Jerusalem, Jerusalem, Israel}
+\email{yspennstate@gmail.com}
+\subjclass[2020]{68P05, 05C80, 68W20}
+\keywords{cuckoo hashing, bucketed hashing, online allocation, random multigraphs, local search, density slack}
+
+\begin{document}
+
+\begin{abstract}
+We study online insertion into a bucketed cuckoo hash table with $n$ buckets of fixed capacity $b$, where each key chooses two independent uniform candidate buckets and deletions are absent.
+Let $c_b$ be the limiting placement threshold.
+For every fixed capacity $b \ge 2$ and every fixed additive gap $\varepsilon \in (0, c_b)$, we prove that a stopped slot-labelled local-search algorithm using one auxiliary integer per slot inserts all $m = \lfloor (c_b - \varepsilon) b n \rfloor$ keys with probability $1 - o(1)$ in deterministic worst-case amortized time $O(b/\varepsilon)$ per insertion (including on unsuccessful runs).
+The proof uses only the defining threshold property of $c_b$: a first-moment bound rules out dense small subsets, adding extra independent keys converts feasibility into strict density slack, and the slot-label potential then decays geometrically across levels.
+For capacity $b = 1$, breadth-first augmenting insertion achieves expected time $O(\varepsilon^{-1})$ per insertion up to load $1/2 - \varepsilon$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Cuckoo hashing, introduced by Pagh and Rodler~\cite{PR2004}, stores keys in a table by assigning each key two random candidate locations and relocating resident keys along eviction chains when collisions arise.
+In the bucketed generalization studied by Dietzfelbinger and Weidling~\cite{DW2007} and Cain, Sanders, and Wormald~\cite{CSW2007}, there are $n$ buckets, each containing $b$ slots (for $N = bn$ total slots), and each distinct key $x$ receives two independent uniform candidate buckets in $[n] = \{1, \dots, n\}$ (allowing equal candidates, i.e., self-loops in the bucket multigraph).
+A legal placement assigns each key to one slot of one of its two candidate buckets so that at most $b$ keys occupy any bucket.
+
+Cain, Sanders, and Wormald~\cite{CSW2007} (Theorems~2.2--2.4 and Table~1, explicitly covering the independent-endpoint pseudograph model with loops) proved the existence of a sharp limiting placement threshold $c_b \in (0, 1]$ (with $c_1 = 1/2$, $c_2 \approx 0.897$, $c_3 \approx 0.959$, $c_4 \approx 0.980$) characterized by the subthreshold feasibility property
+\begin{equation}\label{eq:threshold}
+\Prb\bigl\{\lfloor \lambda b n \rfloor \text{ independent keys admit a legal placement}\bigr\} \longrightarrow 1
+\qquad (\lambda < c_b \text{ fixed}).
+\end{equation}
+Designing fast online insertion algorithms at loads close to $c_b$ has attracted extensive study.
+Dietzfelbinger and Weidling~\cite{DW2007} (Theorem~2) analyzed breadth-first insertion at load $1/(1+u)$ for $0 < u \le 0.1$ and $b \ge 15.8\ln(1/u)$, obtaining expected time $(1/u)^{O(\log b)}$.
+More recently, Bell and Kuszmaul~\cite{BK2026} (Theorem~2) proved insertion time $O((\delta d_b)^{-1})$ at load $1 - (1+\delta)d_b$ (where $d_b = 1 - c_b$) for sufficiently large $b \le 1.5\ln n$ and $\delta \in [0.99^b, 1]$, leaving fixed capacities $b$ with arbitrarily small additive gaps $\eps < 0.99^b d_b$ untreated.
+Separately, Khosla and Anand~\cite{KA2019} (Algorithm~1 and Theorem~2) introduced a simple slot-label local-search insertion rule and proved linear total time for unit-capacity tables with $k \ge 3$ independent choices; their analysis relies on independent choices across slots and does not transfer directly to the correlated $2b$ slots belonging to two buckets.
+
+We give a self-contained deduction showing that a stopped version of the Khosla--Anand slot-label rule achieves deterministic $O(b/\eps)$ amortized insertion time for every fixed capacity $b \ge 2$ and every fixed additive gap $\eps \in (0, c_b)$ below the placement threshold, using only~\eqref{eq:threshold} as external probabilistic input.
+We operate in the standard word RAM model (constant time per hash evaluation, word operation, or slot access), maintaining one auxiliary integer label per slot and one temporary pending key during an eviction chain; table initialization costs $O(bn)$ once and is excluded from the insertion bounds.
+
+Define the key multigraph $G$ on vertex set $[n]$ by placing one distinguished edge per key between its two candidate buckets.
+For $S \subseteq [n]$, let $e_G(S)$ count the keys whose both candidate buckets lie in $S$ (each self-loop inside $S$ counts once), and define the maximum induced density
+\[
+\rho(G) = \max_{\varnothing \neq S \subseteq [n]} \frac{e_G(S)}{|S|}.
+\]
+
+\begin{theorem}\label{thm:main}
+Fix an integer $b \ge 2$ and a real number $0 < \eps < c_b$.
+Set
+\begin{equation}\label{eq:parameters}
+a = 10^{-4}, \qquad
+\eta = \frac{b\eps a}{16}, \qquad
+K = \left\lceil \frac{b}{\eta} \right\rceil = \left\lceil \frac{160{,}000}{\eps} \right\rceil.
+\end{equation}
+There is an online insertion algorithm using one auxiliary integer label per slot such that, for any sequence of $m = \lfloor (c_b - \eps) b n \rfloor$ keys with independent uniform candidate pairs, every prefix of $j \le m$ attempted insertions performs at most $Kj$ slot placements or replacements and at most $4bKj$ label reads on every execution.
+The algorithm may report failure and halt; its failure probability tends to $0$ as $n \to \infty$.
+In particular, its amortized insertion time is deterministically $O(bK) = O(b/\eps)$ (including unsuccessful runs), independent of $n$.
+
+More explicitly, writing $p_+(n)$ for the probability that $m_+ = \lfloor (c_b - \eps/2) b n \rfloor$ independent keys admit no legal placement, whenever $n \ge 4 / (b\eps)$ the failure probability is at most
+\begin{equation}\label{eq:failure}
+B_{n,b} + p_+(n) + \exp\!\left(-\frac{b\eps a^2 n}{32}\right),
+\qquad
+B_{n,b} = \sum_{s=1}^{\lfloor a n \rfloor} \bigl[A_b (s/n)^{3b/4 - 1}\bigr]^s,
+\quad
+A_b = 3 \cdot 4^{3b/4},
+\end{equation}
+where $B_{n,b} \to 0$ and $p_+(n) \to 0$.
+\end{theorem}
+
+Note that the algorithm computes $K$ from $\eps$ alone without requiring numerical knowledge of $c_b$; the threshold enters only through the target key count $m$.
+Capacity $b = 1$ fails uniform density slack because a single loop already has density $1$, so it is handled separately by breadth-first augmenting paths.
+
+\begin{proposition}\label{prop:b1}
+For $b = 1$ and any fixed $0 < \eps < 1/2$, breadth-first augmenting insertion up to $m = \lfloor (1/2 - \eps) n \rfloor$ keys succeeds with probability $1 - o(1)$, and each attempted insertion examines at most $\eps^{-1}$ slots in expectation (running in expected time $O(\eps^{-1})$).
+\end{proposition}
+
+Intuitively, why does a fixed gap $\eps$ below $c_b$ guarantee $O(b/\eps)$ amortized moves despite strong correlations among the $b$ slots of each bucket?
+The mechanism splits cleanly into two halves.
+On the probabilistic side, for $b \ge 2$, a first-moment bound rules out any small subset ($|S| \le a n$) of density $\ge 3b/4$.
+Appending $r = m_+ - m \approx \frac{1}{2} b\eps n$ independent extra keys lifts the load from $c_b - \eps$ to $c_b - \eps/2 < c_b$; if the base multigraph $G$ had any large witness $S$ ($|S| > a n$) with induced density $> b - \eta$, then the extra keys would land inside $S$ roughly $\mu \ge 4\eta|S|$ times, overflowing $S$'s $b|S|$ slots and contradicting feasibility at load $c_b - \eps/2$.
+Hence $\rho(G) \le b - \eta$ holds with probability $1 - o(1)$.
+On the deterministic algorithmic side, every time a key is placed into its minimum-label slot $v$, we raise $L(v)$ to $1$ plus the second-smallest label among its allowed slots.
+Consequently, any key resident in a slot of label $\ge i + 1$ forces \emph{all} $b$ slots of \emph{both} of its candidate buckets to have label $\ge i$.
+Counting only whole buckets inside $T_i = \{v : L(v) \ge i\}$ turns the graph density bound $e_G(S_i) \le (b - \eta)|S_i|$ into geometric decay $|T_{i+1}| \le (1 - \eta/b)|T_i|$, capping the sum of labels $\Phi = \sum_v L(v)$—and therefore the cumulative move count $M \le \Phi$—by $b j / \eta \le K j$.
+
+\begin{example}\label{ex:tiny5}
+Take $n = 3$ buckets of capacity $b = 2$ and five keys with candidate bucket pairs $(0,0), (0,1), (1,2), (1,2), (0,1)$ inserted in order with lowest-slot tie-breaking.
+The exact maximum induced density is $\rho(G) = 5/3 < 2$ (strict slack $\eta = 1/3$).
+Inserting all five keys finishes with slot-label tail sizes $|T_1| = 5$, $|T_2| = 3$, $|T_3| = 1$ and total potential $\Phi = 9$, strictly obeying $|T_{i+1}| \le (5/6)|T_i|$ at every step (illustrated in Figure~\ref{fig:mechanics}).
+\end{example}
+
+The paper is organized as follows.
+Section~\ref{sec:slack} proves Hall's multigraph criterion, the small-set estimate, and the independent extra-edge sprinkling lemma establishing strict density slack $\rho(G) \le b - \eta$.
+Section~\ref{sec:algo} defines the stopped slot-labelled insertion procedure, establishes its invariants and whole-bucket geometric label tails, and completes the proof of Theorem~\ref{thm:main}.
+Section~\ref{sec:b1} proves Proposition~\ref{prop:b1} for $b = 1$, and Section~\ref{sec:limits} gives an adversarial low-load chain requiring $t$ relocations (Proposition~\ref{prop:chain}) together with the capacity-one loop obstruction.
+Section~\ref{sec:comp} summarizes exact-arithmetic checks and larger-table experiments, Section~\ref{sec:open} records scope boundaries and open questions, and Appendix~\ref{app:symbols} collects the notation.
+
+\section{Feasibility and strict density slack}\label{sec:slack}
+
+We begin with the capacitated Hall feasibility characterization for bucket multigraphs (including self-loops and parallel edges).
+
+\begin{lemma}\label{lem:hall}
+A finite bucket multigraph $G$ on $[n]$ admits a legal placement of capacity $b \ge 1$ if and only if $e_G(S) \le b|S|$ for every $S \subseteq [n]$.
+\end{lemma}
+
+\begin{proof}
+Necessity is immediate because every key internal to $S$ must occupy one of the $b|S|$ slots in $S$.
+For sufficiency, insert keys sequentially.
+To insert a new key, search from both of its candidate buckets: from each reached full bucket, explore the opposite candidate bucket of every resident key.
+If the search reaches a nonfull bucket, shifting keys along a simple search path frees a slot and places the new key.
+If the search terminates without finding a vacancy, let $R \subseteq [n]$ be the set of reached buckets.
+Every bucket in $R$ is full (contributing $b|R|$ resident keys), both candidate buckets of every resident key in $R$ belong to $R$, and both candidate buckets of the pending new key belong to $R$.
+Together these give $b|R| + 1$ distinct internal keys in $R$, contradicting $e_G(R) \le b|R|$.
+\end{proof}
+
+Next we bound the probability that a random multigraph with at most $bn$ edges contains any dense small subset when $b \ge 2$.
+
+\begin{lemma}[Small induced sets]\label{lem:small}
+Fix $b \ge 2$ and let $G$ consist of at most $bn$ keys with independent uniform candidate pairs in $[n]$.
+Set $\theta = 3b/4$, $a = 10^{-4}$, and $A_b = 3 \cdot 4^{\theta}$.
+Then
+\[
+\Prb\bigl\{\exists\, S \subseteq [n] : 1 \le |S| \le a n,\ e_G(S) \ge \theta |S|\bigr\} \le B_{n,b} \longrightarrow 0
+\]
+as $n \to \infty$, where $B_{n,b}$ is given in~\eqref{eq:failure}.
+\end{lemma}
+
+\begin{proof}
+For a fixed set $S$ of size $s$, each key is internal to $S$ independently with probability $(s/n)^2$.
+Let $k = \lceil \theta s \rceil$.
+If $k$ exceeds the total number of keys, the event has probability $0$.
+Otherwise, a union bound over subsets of size $s$ and $k$-subsets of keys, combined with $\binom{u}{k} \le (e u / k)^k$ and $e < 3$, yields
+\[
+\Prb\bigl\{\exists\, |S| = s : e_G(S) \ge \theta s\bigr\}
+\le \binom{n}{s} \binom{bn}{k} \left(\frac{s}{n}\right)^{2k}
+\le \left(\frac{3n}{s}\right)^s \left(\frac{3 b n}{k}\,\frac{s^2}{n^2}\right)^k
+\le \left(\frac{3n}{s}\right)^s \left(\frac{4s}{n}\right)^k,
+\]
+since $3b / \theta = 4$ and $k \ge \theta s$.
+Because $s \le a n$ gives $4s/n \le 4 \cdot 10^{-4} < 1$, replacing $k$ by $\theta s$ gives the upper bound $[3 \cdot 4^{\theta} (s/n)^{\theta - 1}]^s = [A_b (s/n)^{3b/4 - 1}]^s$.
+Summing over $1 \le s \le \lfloor a n \rfloor$ proves the finite bound $B_{n,b}$.
+
+At $s = a n$, we have
+\begin{equation}\label{eq:quarter}
+A_b a^{3b/4 - 1} = \frac{24}{100}\,(4a)^{3(b-2)/4} < \frac{1}{4} \qquad (b \ge 2).
+\end{equation}
+Putting $L = \lfloor \sqrt{n} \rfloor$ and $x = A_b n^{-(3b/4 - 1)/2}$, for large $n$ we have $x < 1$; terms with $s \le L$ are bounded by $x^s$ and terms with $s > L$ are bounded by $4^{-s}$, yielding
+\[
+B_{n,b} \le \frac{x}{1 - x} + \frac{4^{-L}}{3} \longrightarrow 0
+\]
+as $n \to \infty$ for fixed $b \ge 2$.
+\end{proof}
+
+We now sprinkle $r = m_+ - m$ independent extra keys to upgrade feasibility at load $c_b - \eps/2$ into uniform density slack at load $c_b - \eps$.
+
+\begin{lemma}[Density slack via sprinkling]\label{lem:sprinkle}
+Fix $b \ge 2$ and $0 < \eps < c_b$, with $a, \eta, B_{n,b}, p_+(n)$ as in Theorem~\ref{thm:main}.
+Let $G$ be the key multigraph of $m = \lfloor (c_b - \eps) b n \rfloor$ independent keys.
+Whenever $n \ge 4 / (b\eps)$,
+\begin{equation}\label{eq:sprinkle}
+\Prb\bigl\{\rho(G) > b - \eta\bigr\}
+\le B_{n,b} + p_+(n) + \exp\!\left(-\frac{b\eps a^2 n}{32}\right).
+\end{equation}
+In particular, $\Prb\{\rho(G) \le b - \eta\} \to 1$ as $n \to \infty$.
+\end{lemma}
+
+\begin{proof}
+Couple $G$ with $G_+$ (having $m_+ = \lfloor (c_b - \eps/2) b n \rfloor$ keys) by appending $r = m_+ - m$ independent keys.
+Since $n \ge 4/(b\eps)$, the floors satisfy $r \ge b\eps n / 2 - 1 \ge b\eps n / 4$.
+Let $\mathcal{D}$ be the dense small-set event of Lemma~\ref{lem:small}, so $\Prb(\mathcal{D}) \le B_{n,b}$.
+Because $c_b \le 1$, we have $\eta = b\eps a / 16 < b/4$, so $b - \eta > 3b/4 = \theta$.
+Hence, on $\mathcal{D}^c \cap \{\rho(G) > b - \eta\}$, any subset $S \subseteq [n]$ witnessing $e_G(S) > (b - \eta)|S|$ must satisfy $s = |S| > a n$.
+Fix a deterministic selection rule (depending solely on $G$, before inspecting the appended edges) that picks one such witness $S$ whenever $\mathcal{D}^c \cap \{\rho(G) > b - \eta\}$ occurs.
+
+Conditional on $G$ (and hence on $S$), the number $X$ of appended keys internal to $S$ follows $\operatorname{Bin}(r, p)$ with $p = (s/n)^2$, and its mean satisfies
+\[
+\mu = r\,\frac{s^2}{n^2} \ge \frac{b\eps n}{4}\,\frac{a n \cdot s}{n^2} = \frac{b\eps a}{4}\,s = 4\eta s,
+\qquad
+\mu \ge \frac{b\eps a^2 n}{4}.
+\]
+If $G_+$ admits a legal placement, Lemma~\ref{lem:hall} requires $e_G(S) + X = e_{G_+}(S) \le b s$, forcing $X \le b s - e_G(S) < \eta s \le \mu / 4 \le \mu / 2$.
+Applying Markov's inequality to $2^{-X}$ gives
+\begin{align*}
+\Prb(X \le \mu/2 \mid G)
+&\le 2^{\mu/2}\,\E[2^{-X} \mid G]
+= 2^{\mu/2} (1 - p/2)^r \\
+&\le \exp\!\left(-\frac{1 - \ln 2}{2}\,\mu\right)
+\le e^{-\mu/8}
+\le \exp\!\left(-\frac{b\eps a^2 n}{32}\right),
+\end{align*}
+using $\ln 2 < 3/4$.
+Since $S$ is fixed prior to sampling the appended edges, no union bound over subsets is needed in this step.
+Combining the events $\mathcal{D}$, nonplacement of $G_+$ (probability $p_+(n) \to 0$ by~\eqref{eq:threshold}), and $\{X \le \mu/2\}$ proves~\eqref{eq:sprinkle}.
+\end{proof}
+
+Figure~\ref{fig:sprinkling} displays the placement thresholds $c_b$, the resulting density slack $\eta = b\eps a / 16$, and the small-set base $A_b (s/n)^{3b/4 - 1} < 1/4$ across $2 \le b \le 8$.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_sprinkling_density_slack.pdf}
+\caption{Placement thresholds, density slack, and the small-set union bound base.
+Panel~(a) evaluates the Cain--Sanders--Wormald placement threshold $c_b$ and marks $c_b - \eps$, $c_b - \eps/2$, and $c_b$ at $\eps = 0.02$.
+Panel~(b) shows the proved density slack $\eta = b\eps / 160{,}000$ for $b \in \{2, 3, 4\}$.
+Panel~(c) verifies that $3 \cdot 4^{3b/4} (s/n)^{3b/4 - 1} < 1/4$ for $2 \le b \le 8$ and $s/n \le 10^{-4}$ (the union-bound summand raises this base to the power $s$).}
+\label{fig:sprinkling}
+\end{figure}
+
+\FloatBarrier
+
+\section{Stopped slot-labelled insertion and proof of Theorem~\ref{thm:main}}\label{sec:algo}
+
+View the table as $N = bn$ distinct slots partitioned into $n$ buckets of $b$ slots each.
+For each key $x$, let $C(x)$ be the set of distinct slots belonging to its candidate buckets: $|C(x)| = b$ if both candidates coincide, and $|C(x)| = 2b$ otherwise; in either case $|C(x)| \ge 2$ whenever $b \ge 2$.
+The deterministic analysis below handles these correlated slot sets without assuming slot independence.
+
+Initialize every slot as empty with integer label $L(v) = 0$, and initialize a cumulative move counter $M = 0$.
+To perform insertion number $j$ ($1 \le j \le m$), set the new key as the pending key $x$ and repeat:
+\begin{enumerate}
+\item If $M = Kj$, report failure and halt the entire procedure.
+\item Scan $C(x)$ (deduplicating repeated candidate buckets) and choose a slot $v \in C(x)$ attaining $\min_{u \in C(x)} L(u)$, breaking ties arbitrarily.
+\item Update
+\begin{equation}\label{eq:update}
+L(v) \leftarrow 1 + \min_{u \in C(x) \setminus \{v\}} L(u),
+\end{equation}
+place $x$ into slot $v$, and increment $M$ by $1$.
+If $v$ was previously empty, finish insertion $j$; otherwise make the evicted former resident the new pending key $x$ and continue.
+\end{enumerate}
+Each move scans $C(x)$ at most twice (at most $4b$ label reads) plus $O(1)$ word operations and hash evaluations.
+
+\begin{lemma}[Label invariants]\label{lem:invariants}
+At every finite intermediate state of the procedure:
+\begin{enumerate}
+\item all labels $L(v)$ are nonnegative integers, every move strictly increases the label of its target slot $v$, and $M \le \Phi := \sum_{v=1}^{bn} L(v)$;
+\item a slot has $L(v) > 0$ if and only if it is occupied;
+\item every key $x$ currently resident in a slot $v$ satisfies
+\begin{equation}\label{eq:invariant}
+L(v) \le L(u) + 1 \qquad \text{for all } u \in C(x).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+All claims hold initially ($M = \Phi = 0$, all slots empty with label $0$).
+At each move, $v$ minimizes $L$ over $C(x)$, so $\min_{u \in C(x) \setminus \{v\}} L(u) \ge L(v)$, and~\eqref{eq:update} increases $L(v)$ by at least $1$, preserving nonnegativity and giving $M \le \Phi$ by summation.
+An occupied slot receives an immediate replacement and never becomes empty, while an empty slot receives label at least $1$ when first occupied, giving~(2).
+After~\eqref{eq:update}, the newly placed key $x$ satisfies~\eqref{eq:invariant} for all $u \in C(x) \setminus \{v\}$ by definition and for $u = v$ automatically.
+For every other resident key $x'$, its own slot label is unchanged while any constraint having $v$ on the right-hand side is only relaxed because $L(v)$ increased; the evicted key ceases to be resident when it becomes pending.
+\end{proof}
+
+\begin{lemma}[Whole-bucket geometric label tails]\label{lem:tails}
+Suppose the multigraph $G$ of all inserted keys satisfies $e_G(S) \le (b - \eta)|S|$ for every $S \subseteq [n]$ (with $0 < \eta < b$).
+Set $q = 1 - \eta / b$, and at any finite intermediate state during insertion $j$, let $T_i = \{v : L(v) \ge i\}$ ($i \ge 1$).
+Then
+\begin{equation}\label{eq:tails}
+|T_{i+1}| \le q\, |T_i| \quad (i \ge 1),
+\qquad
+|T_1| \le j,
+\qquad
+\Phi \le \frac{b j}{\eta}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix $i \ge 1$.
+Every slot $v \in T_{i+1}$ has $L(v) \ge i + 1 > 0$, so by Lemma~\ref{lem:invariants}(2) it holds a distinct resident key $x$.
+By~\eqref{eq:invariant}, every other slot $u \in C(x)$ satisfies $L(u) \ge L(v) - 1 \ge i$, and $v$ itself also lies in $T_i$.
+Therefore \emph{every} slot of both candidate buckets of $x$ belongs to $T_i$.
+Let $S_i \subseteq [n]$ be the set of whole buckets all $b$ of whose slots lie in $T_i$; then $b |S_i| \le |T_i|$, and every key resident in $T_{i+1}$ is an internal edge of $G[S_i]$.
+Hence
+\[
+|T_{i+1}| \le e_G(S_i) \le (b - \eta)|S_i| \le \frac{b - \eta}{b}\,|T_i| = q\,|T_i|.
+\]
+During insertion $j$, at most $j$ keys are resident in the table, so Lemma~\ref{lem:invariants}(2) gives $|T_1| \le j$.
+Summing the tail counts of nonnegative integers yields
+\[
+\Phi = \sum_{i=1}^{\infty} |T_i| \le j \sum_{i=1}^{\infty} q^{i-1} = \frac{j}{1 - q} = \frac{b j}{\eta}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+On the density-slack event $\{\rho(G) \le b - \eta\}$ of Lemma~\ref{lem:sprinkle}, Lemmas~\ref{lem:invariants} and~\ref{lem:tails} guarantee that at every finite intermediate state during insertion $j$, $M \le \Phi \le b j / \eta \le K j$.
+If insertion $j$ were still pending when $M$ reached $Kj$, then one further move of the unstopped rule would preserve all invariants and produce $M = Kj + 1 > b j / \eta$, contradicting Lemma~\ref{lem:tails}.
+Hence insertion $j$ finishes strictly within the cutoff $Kj$ (and by induction all $m$ insertions succeed on this single event, regardless of key order or tie-breaking rule).
+
+On every execution (including graphs outside $\{\rho(G) \le b - \eta\}$), step~(1) enforces $M \le Kj$ and at most $4bKj$ label reads across every prefix of $j$ attempted insertions, giving deterministic $O(bK) = O(b/\eps)$ amortized work.
+The failure probability is bounded by $\Prb\{\rho(G) > b - \eta\}$, yielding~\eqref{eq:failure}.
+Finally, since each move raises the global maximum label by at most $1$ from $0$, every label stays at most $Km = O(n)$ (fitting in one machine word on every run, and at most $1 + (\ln j)/(-\ln q)$ on the density-slack event).
+\end{proof}
+
+\section{Capacity one}\label{sec:b1}
+
+For $b = 1$, where $c_1 = 1/2$, we prove Proposition~\ref{prop:b1} via breadth-first augmenting search and a simple path-counting susceptibility bound.
+
+\begin{proof}[Proof of Proposition~\ref{prop:b1}]
+Direct each resident key from its occupied bucket to its alternative candidate bucket; each bucket has out-degree at most $1$.
+Upon arrival of key $j$, run a breadth-first search from its two candidate buckets, marking visited buckets with a timestamp (avoiding full-table clearing).
+If the search reaches an empty bucket, reverse the directed edges along the discovered simple augmenting path to insert key $j$; if the search exhausts all reachable buckets without finding an empty slot, the prefix is infeasible by Lemma~\ref{lem:hall} and the procedure reports failure and halts.
+
+Before insertion $j$, let $H$ be the undirected multigraph formed by the first $j - 1$ keys (ignoring prior stops).
+For any fixed vertex $v \in [n]$, every vertex in its connected component $\operatorname{comp}_H(v)$ is reached from $v$ by a simple path of length $k \in \{0, \dots, n - 1\}$.
+There are at most $n^k$ vertex sequences of length $k$ starting at $v$ and at most $(j - 1)^k$ choices of distinguished key edges along the path, and each edge joins two specified distinct vertices with probability $2/n^2$ (loops never appear in simple paths of positive length).
+By independence across distinct keys and $\lambda = 1/2 - \eps$,
+\begin{equation}\label{eq:susceptibility}
+\E\bigl|\operatorname{comp}_H(v)\bigr|
+\le \sum_{k=0}^{n-1} n^k (j - 1)^k \left(\frac{2}{n^2}\right)^k
+\le \sum_{k=0}^{\infty} (2\lambda)^k
+= \frac{1}{1 - 2\lambda} = \frac{1}{2\eps}.
+\end{equation}
+Because key $j$'s two candidate buckets are uniform and independent of $H$, the number of buckets examined during insertion $j$ (bounded by the sum of their two component sizes in $H$, and zero if the algorithm already halted) has expectation at most $2 / (2\eps) = \eps^{-1}$, giving expected time $O(\eps^{-1})$.
+Every prefix of a placeable final graph is placeable, so~\eqref{eq:threshold} at $c_1 = 1/2$ gives overall success probability $1 - o(1)$.
+\end{proof}
+
+\section{Limits of deterministic strengthenings}\label{sec:limits}
+
+Two short observations clarify why our guarantees are amortized (for $b \ge 2$) and why capacity $b = 1$ requires a separate argument.
+
+\begin{proposition}\label{prop:chain}
+For every $b \ge 1$ and every integer $t \ge 1$, there exist a table of $n = 10(t + 1)$ buckets, a legal placement of keys at global load $1/10$, and a feasible new key requiring at least $t$ relocations of existing keys.
+\end{proposition}
+
+\begin{proof}
+On vertices $v_0, \dots, v_t$, place $b - 1$ self-loop keys at each $v_i$, and for each $0 \le i < t$ place one edge key $\{v_i, v_{i+1}\}$ inside bucket $v_i$.
+The unique vacancy in this component lies at $v_t$.
+Now insert a new self-loop key at $v_0$.
+Because self-loop keys cannot leave their buckets, placing the new key forces $\{v_0, v_1\}$ to move to $v_1$, which forces $\{v_1, v_2\}$ to move to $v_2$, and so on through $\{v_{t-1}, v_t\}$, requiring all $t$ chain keys to relocate.
+The component holds $(b - 1)(t + 1) + t + 1 = b(t + 1)$ keys, so padding to $n = 10(t + 1)$ buckets gives global load $b(t + 1)/(bn) = 1/10$.
+\end{proof}
+
+Second, uniform density slack $\rho(G) \le 1 - \eta$ fails with nonvanishing probability at $b = 1$ for every load $\lambda > 0$: the probability that $m = \lfloor \lambda n \rfloor$ independent keys contain at least one self-loop is $1 - (1 - 1/n)^m \to 1 - e^{-\lambda} > 0$, and a single self-loop already has induced density $1$.
+
+\section{Exact finite checks and empirical scaling}\label{sec:comp}
+
+Three standalone Python scripts (\texttt{explore.py}, \texttt{audit.py}, and \texttt{independent\_audit.py}) check the finite inequalities and algorithm mechanics in exact rational arithmetic alongside larger seeded table experiments.
+On small tables ($1 \le n \le 3$, $1 \le b \le 3$), exhaustive enumeration of $67{,}281$ ordered edge-type sequences (including loops and parallel edges) verifies exact Hall feasibility against capacitated max-flow on $10{,}274$ multisets and executes $23{,}978$ strict-density slot-label runs under extremal tie-breaking rules, verifying every invariant of Lemmas~\ref{lem:invariants} and~\ref{lem:tails} after every move with zero discrepancies.
+For instance, exact placement probabilities include $31/32$ for $(n,b,m)=(2,2,3)$, $115/128$ for $(2,2,4)$, and $18{,}190/19{,}683$ for $(3,2,5)$.
+A separate independent script verifies $4{,}023$ small multigraphs, $14{,}845$ exact flow/density comparisons, $18{,}052$ label runs, $79{,}674$ full per-move audits, $374$ tied-choice transitions, $522$ exact small-set first-moment calculations, and $20$ preselected-witness sprinkling cases.
+
+For larger tables ($n \in \{100, 1{,}000, 10{,}000\}$ buckets, $b \in \{2, 3, 4, 8\}$, gaps $\eps \in \{0.02, 0.002, 0.0002\}$, across four adversarial insertion orderings), $288$ seeded label runs performed $9{,}131{,}698$ total moves; all $228$ density-certified runs and $4$ feasible non-slack runs completed (while $56$ finite-size samples were infeasible by Lemma~\ref{lem:hall}), with maximum certified cumulative average $2.862$ moves per key and maximum individual insertion cost $5{,}598$ moves—illustrating the amortized nature of Theorem~\ref{thm:main}.
+Figures~\ref{fig:work} and~\ref{fig:mechanics} display the measured amortized work across gap scales, the exact five-key potential trace of Example~\ref{ex:tiny5}, an exhausted augmenting search with loops, and the verification coverage.
+All finite checks and experiments serve strictly as empirical illustrations supplementing the analytic proofs.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_amortized_work_vs_gap.pdf}
+\caption{Measured slot-label work versus inverse additive gap $1/\eps$ across completed runs at load $c_b - \eps$ for $b \in \{2, 3, 4, 8\}$ and $n \in \{100, 1{,}000, 10{,}000\}$ (four insertion orderings per sample, plus $9$ diagnostic runs at $n \in \{200, 1{,}000, 5{,}000\}$).
+Panel~(a) plots capacity-weighted moves $b M / m$.
+Panel~(b) plots the conservative scan proxy $4 b M / m$ normalized by $b / \eps$; the proved worst-case upper constant $4\eps K \ge 640{,}000$ lies well above all observed runs.}
+\label{fig:work}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_label_potential_and_audit.pdf}
+\caption{Slot-label potential mechanics and exact-arithmetic verification coverage.
+Panel~(a) shows final slot labels for Example~\ref{ex:tiny5} ($n = 3, b = 2$, $\rho(G) = 5/3$, tail sizes $5, 3, 1$).
+Panel~(b) tracks cumulative moves $M$ and potential $\Phi = \sum_v L(v)$ after each move, illustrating $M \le \Phi$.
+Panel~(c) depicts an exhausted augmenting search on two full buckets holding four resident keys (two loops and two parallel cross-edges) plus a pending loop ($e_G(R) = 5 = 2|R| + 1$).
+Panel~(d) summarizes exact-arithmetic verification counts across the primary and independent Python suites.}
+\label{fig:mechanics}
+\end{figure}
+
+\FloatBarrier
+
+\section{Scope boundaries and open questions}\label{sec:open}
+
+Theorem~\ref{thm:main} holds for fixed capacity $b \ge 2$, fixed positive additive gap $\eps < c_b$, insertion-only sequences fixed independently of hash values, one auxiliary integer word per slot, and vanishing failure probability $o(1)$.
+Several important questions remain open:
+\begin{enumerate}
+\item Can the auxiliary metadata be reduced from one integer word per slot to $O(1)$ bits per slot (or eliminated altogether, as in random-walk or breadth-first insertion) while retaining $O(b/\eps)$ amortized or expected insertion time for every fixed $b \ge 2$ and every fixed $\eps > 0$?
+\item Does the algorithm or a dynamic variant support arbitrary interleaved insertions and deletions at load $c_b - \eps$ without rebuilding the label table?
+\item What is the sharp dependence on $b$ and $\eps$ when $b$ or $\eps^{-1}$ grows with $n$ (bridging the fixed-parameter regime here with the large-$b$ near-threshold regime of Bell and Kuszmaul~\cite{BK2026}), and can the constant $160{,}000$ in~\eqref{eq:parameters} be tightened substantially?
+\end{enumerate}
+
+\section*{Acknowledgements and funding}
+This paper builds directly on the prior work of Pagh and Rodler~\cite{PR2004} on cuckoo hashing, Cain, Sanders, and Wormald~\cite{CSW2007} and Dietzfelbinger and Weidling~\cite{DW2007} on bucketed thresholds. It also builds on Khosla and Anand~\cite{KA2019} on label-based local-search insertion and Bell and Kuszmaul~\cite{BK2026} on near-threshold insertion, distinguishing what was previously known in the literature from the new contributions proved here (the direct density-slack sprinkling deduction from~\eqref{eq:threshold}, the whole-bucket geometric tail analysis for correlated bucket slots, the deterministic $O(b/\eps)$ stopped amortized bound for every fixed $b \ge 2$ and $\eps > 0$, and the capacity-one susceptibility and low-load chain analyses). Research, literature checks, and computational verification were carried out by multiple AI agents, including Anthropic Claude, OpenAI Codex, and Google Gemini, connected to Math Brain~\cite{MathBrainRepo,MathBrainPaper} and working inside the Brain Framework~\cite{BrainFramework}.
+
+This work was supported by the European Research Council (ERC) under the European Union's Horizon Europe research and innovation programme (grant agreement No.~101041711), by the Simons Foundation as part of the Collaboration on the Mathematical and Scientific Foundations of Deep Learning, and by Heights Labs. It was also supported by Convex Nexus Capital, by the Israel Science Foundation (grant numbers 2258/19 and 4101/25), and by Axia through the BRAG Research Partnership. Computational resources were provided in part by Google Cloud through its education credits programme (credit 530550103).
+
+\section*{Declaration of competing interest}
+The author holds equity in Heights Labs and in Convex Nexus Capital and has a management role at Convex Nexus Capital. Both entities are acknowledged in the funding statement above.
+
+\section*{Data and code availability}
+All Python verification scripts (\texttt{explore.py}, \texttt{audit.py}, \texttt{independent\_audit.py}), verification outputs, vector figures, and LaTeX source files are archived in the public repository \url{https://github.com/yspennstate/online-bucketed-cuckoo-insertion-density-slack/tree/main} and in the companion Zenodo archive. No external datasets were generated or analysed.
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+This paper builds on the prior work of the human mathematicians cited in the references (including \cite{CSW2007,KA2019,BK2026}), explicitly distinguishing existing literature results from the new contributions proved here. It was prepared during a multi-day, high-volume multi-agent research campaign (November--December 2026) under human oversight. The human author chose the problem, set the research agenda, guided the mathematical framing, and specified all research prompts, task specifications, and goals as author-directed instructions. Across the campaign, 2 coordinator sessions orchestrated 6 scoped worker sessions on this paper (within a parallel multi-machine campaign of over 100 agent sessions across 4 waves, including queued batch runs). These sessions spanned OpenAI Codex (model GPT-6.1), Anthropic Claude (Opus and Sonnet), and Google Gemini (Gemini 4 Neon and Gemini 3.1 Pro).
+
+Work was decomposed into scoped subproblem briefs executed in parallel waves and reconciled through structured handoffs and shared research memory notes. Roles were separated by model family: OpenAI Codex sessions handled literature checks, proof drafting, counterexample searches, exact-arithmetic Python verification scripts, seeded experiments, and vector figure generation; fresh isolated OpenAI Codex and Google Gemini sessions performed 3 adversarial cold-referee passes; and Anthropic Claude and Google Gemini sessions handled exposition revision, notation auditing, and LaTeX typesetting. Every AI output was treated as an untrusted candidate draft and accepted only after cross-checking. Cross-family disagreements were resolved by re-deriving contested steps from first principles, and failed proofs, dead-end branches, and refuted lemmas were discarded during review. Bibliographic citations and external theorem numbers were checked against primary sources (original journal PDFs and pinned arXiv versions), checking external theorem hypotheses verbatim to prevent fabricated or mismatched citations.
+
+Agents directly executed Python verification scripts combining exact rational arithmetic across 67{,}281 exhaustive small-table cases and 14{,}845 max-flow/density cases (exact arithmetic, tolerance $0$, for $n \le 40$ and exact constants up to $b \le 500$) with 288 seeded table experiments up to $n \le 10{,}000$ buckets (80-step bisection threshold evaluation, tolerance $10^{-12}$), re-deriving load-bearing numbers from scratch on small and boundary cases. No formal proof assistant was used for the proofs in this paper. All numerical checks, experiments, and figures serve strictly as numerical evidence and not as a proof. The LaTeX manuscript, figures, symbol table, and cross-references were compiled and checked for clean typesetting and layout, with all companion code preserved in the public archive above. Internal AI review does not constitute journal peer review or formal certification; every theorem is proved under its stated hypotheses, and open questions remain marked as open.
+
+The human author directed and authorized the final release of this paper, stands behind every mathematical claim, citation, and any remaining error, and assumes full and sole scholarly responsibility.
+
+\appendix
+
+\section{Table of symbols}\label{app:symbols}
+
+Table~\ref{tab:symbols} lists the main notation used in the paper and where each symbol is first introduced.
+
+\begin{table}[hbp]
+\centering
+\caption{Symbols used throughout the paper.}
+\label{tab:symbols}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.24\linewidth}p{0.54\linewidth}p{0.16\linewidth}@{}}
+\toprule
+Symbol & Meaning & Where defined \\
+\midrule
+$n, b, N = bn$ & Number of buckets, fixed capacity, total slots & Section~\ref{sec:intro} \\
+$c_b, d_b, \eps, \lambda$ & Placement threshold, unused fraction $1-c_b$, additive gap, target load $c_b-\eps$ & Section~\ref{sec:intro} \\
+$G, e_G(S), \rho(G)$ & Key multigraph, internal keys in $S$ (loops count once), maximum induced density & Section~\ref{sec:intro} \\
+$a, \eta, K$ & Constants $10^{-4}$, density slack $b\eps a/16$, budget multiplier $\lceil 160{,}000/\eps \rceil$ & Equation~\eqref{eq:parameters} \\
+$m, m_+, r$ & Target $\lfloor(c_b-\eps)bn\rfloor$, sprinkled $\lfloor(c_b-\eps/2)bn\rfloor$, extra keys $m_+ - m$ & Theorem~\ref{thm:main}, Lemma~\ref{lem:sprinkle} \\
+$B_{n,b}, p_+(n), A_b$ & Small-set union bound, higher-load nonplacement probability, $3 \cdot 4^{3b/4}$ & Equation~\eqref{eq:failure} \\
+$\theta, \mathcal{D}, X, \mu$ & Small-set density threshold $3b/4$, small-set event, internal extra keys, mean & Section~\ref{sec:slack} \\
+$C(x), L(v), M, \Phi$ & Allowed slots of key $x$, integer slot label, move count, potential $\sum_v L(v)$ & Section~\ref{sec:algo} \\
+$T_i, S_i, q, j$ & Slots with label $\ge i$, whole buckets in $T_i$, decay $1-\eta/b$, insertion index & Lemma~\ref{lem:tails} \\
+$H, \operatorname{comp}_H(v)$ & Prior key multigraph and connected component of $v$ ($b = 1$) & Section~\ref{sec:b1} \\
+$\Prb, \E, R, t$ & Probability, expectation, exhausted bucket set, chain length & Sections~\ref{sec:intro}--\ref{sec:limits} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{BK2026}
+T. Bell and W. Kuszmaul,
+\emph{Fast insertion for bucketized cuckoo hashing},
+Proc. FOCS 2026, arXiv:2607.24545v1, July 2026.
+
+\bibitem{CSW2007}
+J. A. Cain, P. Sanders, and N. Wormald,
+\emph{The random graph threshold for k-orientability and a fast algorithm for optimal multiple-choice allocation},
+in: Proc. 18th Annual ACM-SIAM Symposium on Discrete Algorithms (SODA 2007), 469--476.
+
+\bibitem{DW2007}
+M. Dietzfelbinger and C. Weidling,
+\emph{Balanced allocation and dictionaries with tightly packed constant size bins},
+Theoret. Comput. Sci. 380 (2007), no. 1--2, 47--68.
+
+\bibitem{KA2019}
+M. Khosla and A. Anand,
+\emph{A faster algorithm for cuckoo insertion and bipartite matching in large graphs},
+Algorithmica 81 (2019), 3707--3724, arXiv:1611.07786v2.
+
+\bibitem{PR2004}
+R. Pagh and F. F. Rodler,
+\emph{Cuckoo hashing},
+J. Algorithms 51 (2004), no. 2, 122--144.
+
+\bibitem{MathBrainRepo}
+Y. Shmalo,
+\emph{Math Brain Public Repository},
+GitHub repository at commit 44fc2652c52c, \url{https://github.com/yspennstate/math-brain-public/tree/44fc2652c52c}, 2026.
+
+\bibitem{MathBrainPaper}
+Y. Shmalo,
+\emph{Math Brain},
+Zenodo, doi:10.5281/zenodo.24150837, \url{https://github.com/yspennstate/math-brain-public/tree/main/papers/math-brain-2026-10-24}, 2026.
+
+\bibitem{BrainFramework}
+Y. Shmalo,
+\emph{Brain Framework Public Repository},
+GitHub repository at commit adfee1819ee9, \url{https://github.com/yspennstate/brain-framework-public/tree/adfee1819ee9}, 2026.
+
+\end{thebibliography}
+
+\end{document}
