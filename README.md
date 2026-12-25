@@ -1,5 +1,7 @@
 # Online bucketed cuckoo insertion below the placement threshold
 
+Zenodo: [doi:10.5281/zenodo.24713783](https://doi.org/10.5281/zenodo.24713783) (all versions).
+
 **Author:** Yitzchak Shmalo (Einstein Institute of Mathematics and the Rachel and Selim Benin School of Computer Science and Engineering, The Hebrew University of Jerusalem)
 
 ## Overview
