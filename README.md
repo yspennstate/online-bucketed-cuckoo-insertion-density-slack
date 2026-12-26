@@ -11,7 +11,7 @@ For capacity $b = 1$, breadth-first augmenting insertion succeeds with probabili
 
 ## Repository contents
 
-- `main.tex`, `main.pdf` — manuscript source and compiled PDF.
+- `main.tex`, [`main.pdf`](main.pdf) — manuscript source and compiled PDF.
 - `figures/` — vector PDF figures (`fig1_sprinkling_density_slack.pdf`, `fig2_amortized_work_vs_gap.pdf`, `fig3_label_potential_and_audit.pdf`).
 - `scripts/` — exact-arithmetic verification scripts (`explore.py`, `audit.py`, `independent_audit.py`) and saved execution outputs.
 - `SHA256SUMS`, `LICENSE` — integrity hashes and licenses (CC BY 4.0 for text/figures; MIT for scripts).
